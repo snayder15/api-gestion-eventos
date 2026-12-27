@@ -1,9 +1,7 @@
 package com.gestion.eventos.api.domain;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -24,5 +22,7 @@ public class Speaker {
     private String bio;
 
     @ManyToMany(mappedBy = "speakers")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Set<Event> events = new HashSet<>();
 }

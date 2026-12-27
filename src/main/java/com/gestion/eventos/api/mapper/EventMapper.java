@@ -13,12 +13,16 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface EventMapper {
     //Mapeo para la entrada - Request DTO
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "category", ignore = true)
     @Mapping(target = "speakers", ignore = true)
     @Mapping(target = "attendedUsers", ignore = true)
     Event toEntity(EventRequestDto eventRequestDto);
 
     //Mapeo para la salida - Response DTO
+    @Mapping(target = "categoryId", ignore = true)
+    @Mapping(target = "categoryName", ignore = true)
+    @Mapping(target = "speakers", ignore = true)
     EventResponseDto toResponseDto(Event event);
 
     List<EventResponseDto> toEventResponseDtoList(List<Event> events);
