@@ -1,0 +1,1351 @@
+{
+  "info": {
+    "_postman_id": "a7f3c9d1-4b2e-4f8a-9c61-1d2e3f4a5b6c",
+    "name": "Gestion Eventos API",
+    "description": "Colección Postman v2.1.0 para probar y ejecutar tests automatizados sobre todos los controladores de la API de Gestión de Eventos (Auth, Categories, Speakers, Events e Integridad de Datos). El token JWT se almacena automáticamente en la variable de colección {{authToken}} y se hereda como Bearer Token desde la colección padre.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin1234",
+      "type": "string"
+    },
+    {
+      "key": "userUsername",
+      "value": "user",
+      "type": "string"
+    },
+    {
+      "key": "userPassword",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "registeredUsername",
+      "value": "usr_inicial",
+      "type": "string"
+    },
+    {
+      "key": "registeredEmail",
+      "value": "usr_inicial@example.com",
+      "type": "string"
+    },
+    {
+      "key": "registeredPassword",
+      "value": "Test1234!",
+      "type": "string"
+    },
+    {
+      "key": "existingCategoryId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "existingCategoryName",
+      "value": "Conferencia",
+      "type": "string"
+    },
+    {
+      "key": "createdCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tempCategoryName",
+      "value": "Cat Test",
+      "type": "string"
+    },
+    {
+      "key": "tempCategoryUpdatedName",
+      "value": "Cat Updated",
+      "type": "string"
+    },
+    {
+      "key": "existingSpeakerId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "existingSpeakerEmail",
+      "value": "john.doe@example.com",
+      "type": "string"
+    },
+    {
+      "key": "createdSpeakerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tempSpeakerEmail",
+      "value": "speaker.test@example.com",
+      "type": "string"
+    },
+    {
+      "key": "tempSpeakerUpdatedEmail",
+      "value": "speaker.updated@example.com",
+      "type": "string"
+    },
+    {
+      "key": "createdEventId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth",
+      "description": "Registro de usuarios, login con usuario recién creado, login con cuentas precargadas de DataLoader (user y admin) y test negativo RBAC (403).",
+      "item": [
+        {
+          "name": "Register - Crear Usuario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = String(Date.now()).slice(-8);",
+                  "pm.collectionVariables.set(\"registeredUsername\", \"usr_\" + suffix);",
+                  "pm.collectionVariables.set(\"registeredEmail\", \"usr_\" + suffix + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Mensaje confirma usuario registrado\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Usuario registrado\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario Prueba\",\n  \"username\": \"{{registeredUsername}}\",\n  \"email\": \"{{registeredEmail}}\",\n  \"password\": \"{{registeredPassword}}\",\n  \"roles\": [\"ROLE_USER\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Usuario Creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve accessToken válido\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"accessToken\").that.is.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.test(\"tokenType incluye Bearer\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"tokenType\").that.is.a(\"string\").and.includes(\"Bearer\");",
+                  "});",
+                  "pm.collectionVariables.set(\"authToken\", jsonData.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{registeredUsername}}\",\n  \"password\": \"{{registeredPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login - User (DataLoader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve accessToken válido\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"accessToken\").that.is.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"authToken\", jsonData.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userUsername}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "RBAC - User no puede crear Category (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Respuesta indica acceso denegado\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.equals(\"Forbidden\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoria Prohibida\",\n  \"description\": \"No deberia crearse con ROLE_USER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Admin (DataLoader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve accessToken válido\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"accessToken\").that.is.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"authToken\", jsonData.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Categories",
+      "description": "CRUD completo para CategoryController (/api/v1/categories). Hereda Bearer {{authToken}} de la colección padre.",
+      "item": [
+        {
+          "name": "Listar Categorias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve lista no vacía de categorías\", function () {",
+                  "    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "if (Array.isArray(jsonData) && jsonData.length > 0) {",
+                  "    pm.collectionVariables.set(\"existingCategoryId\", String(jsonData[0].id));",
+                  "    pm.collectionVariables.set(\"existingCategoryName\", jsonData[0].name);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear Categoria",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = String(Date.now()).slice(-6);",
+                  "pm.collectionVariables.set(\"tempCategoryName\", \"Cat Test \" + suffix);",
+                  "pm.collectionVariables.set(\"tempCategoryUpdatedName\", \"Cat Updated \" + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Categoría creada con id y nombre esperados\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"id\").that.is.a(\"number\");",
+                  "    pm.expect(jsonData.name).to.eql(pm.collectionVariables.get(\"tempCategoryName\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"createdCategoryId\", String(jsonData.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{tempCategoryName}}\",\n  \"description\": \"Categoria creada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Categoria por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El ID coincide con la categoría creada\", function () {",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.collectionVariables.get(\"createdCategoryId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{createdCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "{{createdCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar Categoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Categoría actualizada correctamente\", function () {",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.collectionVariables.get(\"createdCategoryId\")));",
+                  "    pm.expect(jsonData.name).to.eql(pm.collectionVariables.get(\"tempCategoryUpdatedName\"));",
+                  "    pm.expect(jsonData.description).to.eql(\"Descripcion actualizada desde Postman\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{tempCategoryUpdatedName}}\",\n  \"description\": \"Descripcion actualizada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{createdCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "{{createdCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar Categoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{createdCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "{{createdCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Speakers",
+      "description": "CRUD completo para SpeakerController (/api/v1/speakers). Hereda Bearer {{authToken}} de la colección padre.",
+      "item": [
+        {
+          "name": "Listar Speakers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve lista no vacía de speakers\", function () {",
+                  "    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "if (Array.isArray(jsonData) && jsonData.length > 0) {",
+                  "    pm.collectionVariables.set(\"existingSpeakerId\", String(jsonData[0].id));",
+                  "    pm.collectionVariables.set(\"existingSpeakerEmail\", jsonData[0].email);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/speakers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "speakers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear Speaker",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = String(Date.now()).slice(-8);",
+                  "pm.collectionVariables.set(\"tempSpeakerEmail\", \"speaker.\" + suffix + \"@example.com\");",
+                  "pm.collectionVariables.set(\"tempSpeakerUpdatedEmail\", \"speaker.upd.\" + suffix + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Speaker creado con id y email esperados\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"id\").that.is.a(\"number\");",
+                  "    pm.expect(jsonData.email).to.eql(pm.collectionVariables.get(\"tempSpeakerEmail\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"createdSpeakerId\", String(jsonData.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Speaker Prueba\",\n  \"email\": \"{{tempSpeakerEmail}}\",\n  \"bio\": \"Experto en Spring Boot y testing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/speakers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "speakers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Speaker por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El ID coincide con el speaker creado\", function () {",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.collectionVariables.get(\"createdSpeakerId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/speakers/{{createdSpeakerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "speakers",
+                "{{createdSpeakerId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar Speaker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Speaker actualizado correctamente\", function () {",
+                  "    pm.expect(jsonData.name).to.eql(\"Speaker Actualizado\");",
+                  "    pm.expect(jsonData.email).to.eql(pm.collectionVariables.get(\"tempSpeakerUpdatedEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Speaker Actualizado\",\n  \"email\": \"{{tempSpeakerUpdatedEmail}}\",\n  \"bio\": \"Biografia actualizada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/speakers/{{createdSpeakerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "speakers",
+                "{{createdSpeakerId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar Speaker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/speakers/{{createdSpeakerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "speakers",
+                "{{createdSpeakerId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Events",
+      "description": "CRUD completo y búsqueda paginada para EventController (/api/v1/events). Hereda Bearer {{authToken}} de la colección padre.",
+      "item": [
+        {
+          "name": "Listar Eventos (Paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve página con eventos y campos mapeados\", function () {",
+                  "    pm.expect(jsonData.content).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(jsonData.totalElements).to.be.above(0);",
+                  "    const first = jsonData.content[0];",
+                  "    pm.expect(first.categoryId).to.be.a(\"number\");",
+                  "    pm.expect(first.categoryName).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(first.speakers).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events?page=0&size=10&sort=name",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "sort",
+                  "value": "name"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar Eventos por Nombre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Todos los eventos filtrados contienen 'conferencia'\", function () {",
+                  "    pm.expect(jsonData.content).to.be.an(\"array\");",
+                  "    jsonData.content.forEach(function (ev) {",
+                  "        pm.expect(ev.name.toLowerCase()).to.include(\"conferencia\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events?name=Conferencia&page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Conferencia"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear Evento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Evento creado con categoría y speakers mapeados\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"id\").that.is.a(\"number\");",
+                  "    pm.expect(jsonData.name).to.eql(\"Evento Prueba Postman\");",
+                  "    pm.expect(String(jsonData.categoryId)).to.eql(String(pm.collectionVariables.get(\"existingCategoryId\")));",
+                  "    pm.expect(jsonData.categoryName).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(jsonData.speakers).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"createdEventId\", String(jsonData.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Evento Prueba Postman\",\n  \"date\": \"2027-05-20\",\n  \"location\": \"Auditorio Central\",\n  \"categoryId\": {{existingCategoryId}},\n  \"speakersIds\": [{{existingSpeakerId}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Evento por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El evento coincide y trae relaciones mapeadas\", function () {",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.collectionVariables.get(\"createdEventId\")));",
+                  "    pm.expect(jsonData.categoryId).to.not.be.null;",
+                  "    pm.expect(jsonData.speakers).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/{{createdEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events",
+                "{{createdEventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar Evento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Evento actualizado en respuesta\", function () {",
+                  "    pm.expect(jsonData.name).to.eql(\"Evento Actualizado Postman\");",
+                  "    pm.expect(jsonData.date).to.eql(\"2027-06-15\");",
+                  "    pm.expect(jsonData.location).to.eql(\"Sala VIP 1\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Evento Actualizado Postman\",\n  \"date\": \"2027-06-15\",\n  \"location\": \"Sala VIP 1\",\n  \"categoryId\": {{existingCategoryId}},\n  \"speakersIds\": [{{existingSpeakerId}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/{{createdEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events",
+                "{{createdEventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verificar Evento Actualizado en BD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Los cambios de PUT persistieron en la base de datos\", function () {",
+                  "    pm.expect(jsonData.name).to.eql(\"Evento Actualizado Postman\");",
+                  "    pm.expect(jsonData.location).to.eql(\"Sala VIP 1\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/{{createdEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events",
+                "{{createdEventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar Evento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/{{createdEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events",
+                "{{createdEventId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Integridad de Datos (409 Conflict)",
+      "description": "Tests para @ExceptionHandler(DataIntegrityViolationException.class): campos únicos duplicados y borrado de categoría referenciada por eventos.",
+      "item": [
+        {
+          "name": "Crear Categoria con nombre duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Respuesta reporta Conflicto de Datos\", function () {",
+                  "    pm.expect(jsonData.error).to.eql(\"Conflicto de Datos\");",
+                  "    pm.expect(jsonData.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{existingCategoryName}}\",\n  \"description\": \"Intento de duplicar nombre unico\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear Speaker con email duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Respuesta reporta Conflicto de Datos\", function () {",
+                  "    pm.expect(jsonData.error).to.eql(\"Conflicto de Datos\");",
+                  "    pm.expect(jsonData.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Speaker Duplicado\",\n  \"email\": \"{{existingSpeakerEmail}}\",\n  \"bio\": \"Intento de duplicar email unico\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/speakers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "speakers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar Categoria usada en un Evento (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test(\"Status code es 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Respuesta reporta Conflicto de Datos\", function () {",
+                  "    pm.expect(jsonData.error).to.eql(\"Conflicto de Datos\");",
+                  "    pm.expect(jsonData.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{existingCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "{{existingCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

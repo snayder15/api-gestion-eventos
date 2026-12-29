@@ -71,7 +71,7 @@ public class EventService implements IEventService{
         );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     @Override
     public Event update(Long id, EventRequestDto requestDto) {
         Event existingEvent = eventRepository.findById(id)

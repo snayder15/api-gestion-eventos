@@ -10,7 +10,7 @@ import org.mapstruct.MappingTarget;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {SpeakerMapper.class})
 public interface EventMapper {
     //Mapeo para la entrada - Request DTO
     @Mapping(target = "id", ignore = true)
@@ -20,9 +20,9 @@ public interface EventMapper {
     Event toEntity(EventRequestDto eventRequestDto);
 
     //Mapeo para la salida - Response DTO
-    @Mapping(target = "categoryId", ignore = true)
-    @Mapping(target = "categoryName", ignore = true)
-    @Mapping(target = "speakers", ignore = true)
+    @Mapping(target = "categoryId", source = "category.id")
+    @Mapping(target = "categoryName", source = "category.name")
+    @Mapping(target = "speakers", source = "speakers")
     EventResponseDto toResponseDto(Event event);
 
     List<EventResponseDto> toEventResponseDtoList(List<Event> events);
